@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reject non-research files, local paths, personal metadata, and secrets."""
+"""Reject non-research files, local paths, personal metadata, binary lake dumps, and secrets."""
 from __future__ import annotations
 
 import argparse
@@ -17,6 +17,11 @@ NON_RESEARCH_BASENAMES = {
 }
 NON_RESEARCH_PATH_PATTERNS = (
     re.compile(r"^HANDOFF_TO_.*\.md$"),
+    re.compile(r"^GAP_REPORT_.*\.txt$"),
+    re.compile(r"^tmp_.*\.py$"),
+    re.compile(r"^\.claude/"),
+    re.compile(r"^reports/"),
+    re.compile(r"^data/.*\.duckdb(?:\.wal)?$"),
 )
 CONTENT_PATTERNS = {
     "macOS home path": re.compile(r"/Users/[A-Za-z0-9._-]+"),
@@ -70,7 +75,7 @@ def scan_tree() -> list[str]:
     findings: list[str] = []
     for path in tracked_paths():
         if non_research_path(path):
-            findings.append(f"{path}: non-research path is tracked")
+            findings.append(f"{path}: non-research or disallowed path is tracked")
             continue
         if path in ALLOWED_CONTENT_FILES:
             continue
@@ -115,7 +120,7 @@ def main() -> int:
     parser.add_argument(
         "--tree-only",
         action="store_true",
-        help="Skip commit-author history (use only while preparing a rewrite).",
+        help="Skip commit-author history (use only while preparing a commit).",
     )
     args = parser.parse_args()
     findings = scan_tree()

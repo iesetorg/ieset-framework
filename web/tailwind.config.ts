@@ -25,17 +25,6 @@ const config: Config = {
         "amber-soft": "#fdf1da",
         red: "#9e2f2f",
         "red-soft": "#f3d9d9",
-        series: {
-          1: "#4E79A7",
-          2: "#59A14F",
-          3: "#B07AA1",
-          4: "#E15759",
-          5: "#F28E2B",
-          6: "#76B7B2",
-          7: "#EDC948",
-          8: "#B6992D",
-          9: "#9C755F",
-        },
       },
       fontFamily: {
         sans: [
@@ -49,10 +38,10 @@ const config: Config = {
         mono: ['"SF Mono"', "Menlo", "Consolas", "monospace"],
       },
       fontSize: {
-        "sc": ["11px", { lineHeight: "1.4", letterSpacing: "0.1em" }],
+        sc: ["11px", { lineHeight: "1.4", letterSpacing: "0.1em" }],
       },
       maxWidth: {
-        content: "1120px",
+        content: "1160px",
       },
     },
   },

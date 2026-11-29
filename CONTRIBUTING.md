@@ -1,76 +1,93 @@
 # Contributing
 
-This framework depends on specific, evidence-backed contributions. The most valuable submissions identify a data problem, specification weakness, mapping error, or stronger opposing argument that changes what the framework should publish.
+IESET v3 depends on specific, reproducible, evidence-backed contributions. The
+most valuable submissions identify a data defect, econometric bug, specification
+weakness, policy-to-school doctrine mapping error, or stronger opposing
+steelman.
 
 ## Public repository scope
 
-The public repository contains research specifications, source provenance,
-replication code and results, methodology, validation, and the public site.
-Credentials, local paths, operator notes, private automation, outreach,
-administrative plans, and unrelated applications belong outside this
-repository.
+The public repository contains:
+
+- the deterministic econometric engine (`ieset/`),
+- synthetic-DGP and reproducibility unit tests (`tests/`),
+- typed v3 YAML hypothesis suites (`specs/`),
+- canonical school metadata (`data/schools.yaml`) and immutable snapshot
+  manifests (`data/snapshots/`),
+- corpus reports and exact reproduction receipts (`runs/`),
+- CI and OPSEC verification scripts (`scripts/`), and
+- the Next.js static public platform (`web/`) and exported JSON API
+  (`web/public/api/v3/`).
+
+Credentials, local filesystem paths, operator notes, private automation,
+outreach, administrative plans, and long-form monographs (`reports/`) belong
+outside this repository.
 
 ## Kinds of contribution
 
-### 1. Data challenges
-"Your series X from publisher Y is wrong / stale / uses the wrong methodology." Open an issue; include publisher citation and why the current series is inappropriate. If accepted, we add a new fetcher or switch the series and re-run affected hypotheses.
+### 1. Specification & econometric challenges
+"Your hypothesis `H` has an identification flaw, a wrong control set, a bad
+sample window, or a better causal estimator exists."
+Open an issue or PR adding or updating a typed YAML spec under `specs/` (or
+fixing an estimator in `ieset/estimators/` with a synthetic-DGP unit test in
+`tests/test_engine.py`).
 
-### 2. Specification challenges
-"Your hypothesis Z is specified in a way that biases the result." Open an issue or PR; include an alternative specification with justification. If the alternative is reasonable, we add it as an additional spec (`version: 2`) and publish both. If the alternative changes the conclusion, we update the hypothesis prominently.
+### 2. Policy-to-school doctrine mapping challenges
+"Your `POLICY_DOCTRINE_MATRIX` in `ieset/policy_map.py` misrepresents school X's
+prediction on mechanism Y."
+Open an issue or PR citing canonical texts or documented positions in
+`data/schools.yaml`. Remember the hard scoreboard invariant: every scored
+mechanism must be genuinely contested (`>=1 supported` and `>=1 refuted`) on an
+economics-only outcome, with zero strawman tags.
 
-### 3. Falsification challenges
-"Your hypothesis Z is actually falsified under a correct reading of the data." Submit a PR that runs an alternative specification and demonstrates the falsification. If the falsification holds, we update the result card, publish the change in `/updates`, and credit the contributor.
+### 3. Data integrity challenges
+"Series `publisher:code` in the canonical DuckDB lake contains an ingest error,
+unit mismatch, regional aggregate leak, or superior official source."
+Open an issue with the publisher citation, series identifier, and concrete
+failure case.
 
-### 4. Steelman challenges
-"Your steelman file for hypothesis Z does not steelman the strongest opposing argument." Submit a PR with a stronger version. Accepted steelmans credit the contributor.
+### 4. Steelman improvements
+"The steelman for school X in `data/schools.yaml` does not represent the
+strongest form of that school's economic argument."
+Submit a PR strengthening the steelman text and/or key texts.
 
-### 5. Condition taxonomy challenges
-"Your condition entry for X omits institution Y or misclassifies case Z." Submit a PR with supporting cases and disconfirming cases. Taxonomy entries are living documents.
+### 5. Methodological challenges
+"One of the diagnostic gates, evidence-tier ceilings, or scoreboard invariants
+in `METHODOLOGY.md` is flawed."
+Open an issue detailing the statistical failure mode and proposed rule.
 
-### 6. Methodological challenges
-"Your invariant #N is wrong / impossible to enforce / too strict." Open an issue. Methodological changes require explicit commit messages and, once the review infrastructure is live, independent review.
+## Local verification before submitting a PR
 
-## Bounties
+```bash
+# 1. Run synthetic-DGP mathematical verification tests
+python -m unittest discover -s tests -v
 
-No bounty programme is currently active, and no payout has been recorded.
-`review/bounties/README.md` is the status and ledger page. If a funded bounty
-round opens, its amount, eligibility rules, decision process, and payout history
-will be published there before submissions are accepted.
+# 2. Validate every YAML spec against the strict v3 schema
+python -m ieset validate
 
-## Public review log
+# 3. Verify release artifacts & OPSEC cleanliness
+python scripts/verify_release_artifacts.py
+python scripts/check_public_opsec.py --tree-only
 
-External review is a pilot. No external submission had been logged as of
-2026-07-17. New review submissions and their outcomes are logged in
-`review/log/` with reasoning; rejected submissions receive a public reason
-unless publication would expose private or unsafe material.
+# 4. If you have a local DuckDB lake and changed specs/estimators, re-run & verify exact reproduction:
+python -m ieset run --workers 4
+python -m ieset reproduce --workers 4
+python -m ieset report
+python -m ieset export-site --out web/public/api/v3
 
-Reviewers who want a bounded first assignment can use
-`review/REFERENCE_SET_REVIEW_PROTOCOL.md`, which freezes the six-record
-reference set and defines registration, provenance, reproduction,
-identification, verdict, and attribution checks.
+# 5. If you changed web/, verify the static export builds cleanly
+cd web && npm install && npm run build
+```
 
-## What is out of scope
+## Out of scope
 
-- Rhetorical reframings without data or specification substance.
-- Ideological assertions unsupported by citation.
-- Demands that specific conclusions be reached regardless of evidence.
-- Attempts to identify or harass private contributors or maintainers. Relevant
-  expertise and conflicts may still be raised when they bear directly on a
-  claim, method, or disclosure.
-
-## Process
-
-1. Open an issue first, even for small things. This keeps the public review log coherent.
-2. For PRs: fork, branch, submit. Include `review/submissions/<date>_<short-name>.md` describing the submission and the evidence or reasoning behind it.
-3. The author reviews; outcomes are logged in `review/log/`.
-4. Accepted contributions are publicly credited unless the contributor requests
-   anonymity. Payment applies only when a separately published bounty round was
-   open before submission.
-
-## Reviewer Context
-
-Contributors may include relevant context about their expertise, priors, or exposure when it helps readers interpret the submission. This is optional. The contribution is judged on its evidence, code, and reasoning.
+- Rhetorical reframings without data, code, or specification substance.
+- Ideological assertions unsupported by citations or testable specifications.
+- Demands that specific verdicts or school rankings be reached regardless of
+  evidence.
+- Attempts to identify or harass private contributors or maintainers.
 
 ## Code of conduct
 
-Engage with the strongest version of the position you disagree with. Write for the public review log, not for point-scoring. The framework's credibility is the shared asset; undermining its reviewer pool by hostile posture hurts everyone using the system.
+Engage with the strongest version of the position you disagree with. Write for
+clarity, falsifiability, and reproducibility rather than point-scoring.

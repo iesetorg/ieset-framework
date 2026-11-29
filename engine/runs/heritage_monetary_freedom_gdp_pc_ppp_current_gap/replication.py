@@ -1,3 +1,0 @@
-#!/usr/bin/env python3
-import subprocess, sys
-raise SystemExit(subprocess.call([sys.executable, 'scripts/run_heritage_market_cross_section.py', 'heritage_monetary_freedom_gdp_pc_ppp_current_gap']))

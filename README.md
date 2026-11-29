@@ -1,240 +1,178 @@
-# IESET
+# IESET v3 — Empirical Study of Economic Thought
 
-**An open, empirical framework for contemporary economic policy questions.**
+**A deterministic, compiler-grade empirical framework for contested economic policy hypotheses.**
 
-The framework combines a versioned data substrate, a registry of economic
-hypotheses, an open correction protocol, and a public web platform that links
-every claim to its data, method, and historical analogues. Published results are
-research artifacts, not peer-reviewed findings, unless a result page links to a
-completed external review.
+Public platform: **[framework.ieset.org](https://framework.ieset.org)** · Repository: **[iesetorg/ieset-framework](https://github.com/iesetorg/ieset-framework)**
 
-Corpus counts change frequently. The machine-readable census at
-`engine/public_corpus_census.json` defines and records each count; CI rejects a
-stale census. Treat that file—not marketing copy or an older deployment—as the
-authoritative corpus count.
-
-The machine-readable evidence ledger at
-`engine/evidence_tier_audit.json` separately publishes strict-registration
-status, estimator-floor findings, public-credit exclusions, and the
-`featured` / `calibration` / `archive` tier for every hypothesis. The public
-site explains those rules at <https://framework.ieset.org/evidence/>.
+> [!IMPORTANT]
+> **Legacy v1 & v2 Retirement Notice:** On 2026-11-29, IESET retired the legacy v1/v2 per-study prose-spec architecture and upgraded `main` (append-only) to **IESET v3.0.0**. The complete frozen legacy tree (1,112 commits through 2026-10-11) remains permanently accessible on branch [`archive/v1-v2`](https://github.com/iesetorg/ieset-framework/tree/archive/v1-v2) and tags [`v2-legacy-final`](https://github.com/iesetorg/ieset-framework/releases/tag/v2-legacy-final) and `v1.2.0-public`. See **[MIGRATION.md](MIGRATION.md)** and **[CHANGELOG.md](CHANGELOG.md)** for the full explanation of what changed and why.
 
 ---
 
-## Why this framework
+## Verified v3.0.0 Corpus Snapshot
 
-Most public economic argument is one of two things — political-coalition coding ("the left says X, the right says Y") or unfalsifiable narrative ("the experts agree"). Both leave the reader unable to distinguish a claim that survived a real test from one that was never tested.
+Every figure below is exported directly from pinned DuckDB runs (`runs/corpus_report.md`, `runs/reproduction_receipt.json`, and `web/public/api/v3/summary.json`) with zero manual overrides:
 
-IESET is structured to fix that:
-
-1. **Pre-registration** — New prospective tests commit a falsifiable threshold before their first run. Git topology verifies strict spec-before-run ordering; historical same-commit records remain inspectable but do not receive verified pre-registration credit.
-2. **Falsification-first verdict semantics** — Verdicts are `SUPPORTED`, `supported_subset`, `partial`, `refuted`, `weakened`, or `inconclusive`. There is no "interesting result" or "suggestive evidence" — every run lands in one of those tiers based on its recorded rule.
-3. **Channel-separated policy axes** — A movement's coalition label (left, right, populist) is decoupled from its policy content (fiscal stance, regulatory burden, monetary regime, openness, distribution). The framework codes axes, not coalitions.
-4. **Vintaged data substrate** — Every datapoint carries `(publisher, series, vintage_utc, sha256)`. A re-run from a year later picks up the new vintage; the old run remains reproducible against the old vintage forever.
-5. **Open correction** — Anyone can submit a coherent challenge to a verdict via the `review/` process. The review log is currently a pilot and had received no external submissions as of 2026-07-17; it must not be described as completed peer review.
-6. **Indicator-set integrity** — For social-outcome claims (basic needs, wellbeing, human development, poverty), the spec must enumerate the canonical-literature basket and either test each dimension or document it as a data gap. Omitted canonical dimensions cap the verdict at `supported_subset`. This catches the upstream gaming pattern that pre-registration alone cannot reach.
-7. **Second-order policy measurement** — Policy tests must measure or disclose the mechanism layers implied by their axes: supply response, quality, substitution, incidence, enforcement cost, macro feedback, and net welfare where relevant. A price or rent control that only measures the controlled price is not scoreboard-grade evidence; it is a candidate screen until the shortage, quality, supply, search-cost, and welfare channels are tested.
-
-These seven invariants are spelled out in `METHODOLOGY.md`.
-
----
-
-## How to read a verdict
-
-Every hypothesis page on the public site shows:
-
-- **Verdict tier and tone** — green / amber / red / muted, parsed from the first word of the verdict string
-- **Primary statistic and threshold** — the one number the run was designed to test, plus the line it had to clear or fall below
-- **Method-validity gate** — what would have to be true for the run to be informative; failures emit `inconclusive`, not `refuted`
-- **Steelman doc** — the strongest counter-argument the spec author could write before grading
-- **Replication trail** — `engine/runs/<id>/replication.py` is the literal script that produced the verdict, plus `manifest.yaml` pinning every input series by `(publisher, series, vintage_utc, sha256)`
-- **Linked policies, movements, positions** — what historical analogues the test draws on, what schools of thought the verdict bears on
-
-The registration record is visible. A green verified badge requires the spec
-commit to be a strict ancestor of the first run commit; legacy same-commit
-records carry an amber, unverified label.
-
-Evidence standing is also explicit:
-
-- **Featured** — strict registration, public method gate, estimator floor, and
-  causal-design label passed, with no screening markers.
-- **Calibration** — public and method-valid, but associational, descriptive,
-  canonical-case, or screening-grade.
-- **Archive** — inspectable history that receives no headline or scoreboard
-  evidence credit.
-
-The six-record reference set is a balanced external-review queue, not a claim
-of peer review. Current inclusion counts and every exclusion reason live in the
-evidence ledger rather than in prose.
+| Dimension | Verified Value |
+|---|---|
+| **Engine Version** | `3.0.0` |
+| **Pinned Data Snapshot** | `e4378ecb8d1b72a2` (`26` publishers · `2,307` canonical series · `13,555,096` observations · `1800–2026`) |
+| **Executed Hypotheses** | `4,004` typed specs across `13` economic topics (`3,828` / `95.6%` cleared all diagnostic gates) |
+| **Uncached Reproduction** | **`4,004 / 4,004` (100% exact match**, `0` mismatches, `atol=1e-10`) |
+| **Verdict Breakdown** | `1,413` `SUPPORTED` (35.3%) · `162` `REFUTED` (4.0%) · `2,253` `NULL` (56.3%) · `148` `INVALID_DESIGN` (3.7%) · `27` `INSUFFICIENT_DATA` (0.7%) · `1` `ERROR` |
+| **Evidence Tiers** | `23` `causal_identified` · `78` `quasi_experimental` · `3,674` `associational` · `53` `descriptive` · `176` `rejected` |
+| **Multi-Estimator Cross-Check** | `206` families tested across ≥2 estimators (`125` sign-consistent vs `20` sign-conflicting = `86.2%` agreement) |
+| **Scoreboard Gate** | `16` ranked schools · `357` contested policy-regime specs (`816` uncontested consensus specs withheld) |
 
 ---
 
-## How to challenge a verdict
+## Core Architecture
 
-The verdict isn't the end — it's the latest reading. Anyone can submit:
+IESET v3 is a clean-slate redesign built to scale to thousands of auditable, bit-exact reproducible empirical tests without v1's prose-parsing heuristics or v2's per-study manual scripts and quarantine overhead.
 
-- A **methodological challenge** — argue the spec's threshold was wrong, the method had an identification flaw, or the canonical-basket coverage is incomplete
-- A **data challenge** — show that a different vintage, publisher, or series yields a different result
-- A **scope challenge** — argue the spec answers a narrower question than the claim implies
+1. **Canonical DuckDB Data Lake (`ieset/lake.py`)**
+   - Normalises every institutional publisher into one strict schema: `(series_id, entity_id, year, value)`.
+   - Rejects corrupt/HTML payloads and WDI regional aggregates at ingest time.
+   - Freezes immutable, content-addressed **Snapshots** (`snapshot_id = sha256(catalog_hashes)[:16]`), recorded in `data/snapshots/`.
+   - Declarative pure transforms (`level`, `log`, `log1p`, `diff`, `pct_change`, `yoy_pct`, `lag1..3`, `lead1`, `rolling3/5_mean`, `zscore`) with zero ad-hoc `constructed:` text heuristics.
 
-Submit via PR with the `review/` template. The maintainer writes a steelman of
-the challenge; either the original verdict survives with a public note of the
-unsuccessful challenge, or the spec is bumped to v2 with the challenge
-integrated and the old run archived. See `review/README.md` for the current
-pilot status.
+2. **Typed Declarative Hypothesis DSL (`ieset/schema.py`)**
+   - Strict schema (`schema_version: ieset-v3`) with zero English prose parsing.
+   - Explicit `design`, `sample`, `variables`, `decision_rule`, and optional `school_predictions`.
 
-The framework treats successful challenges as wins, not failures. The integrity audit on Cuba × 2 + Japan + Costa Rica + single-payer that produced the `supported_subset` tier and the canonical-basket gate started exactly this way — a reader pointing out that the tested indicators were a favourable subset of the canonical-literature basket.
+3. **Nine Verified Econometric Estimators (`ieset/estimators/`)**
+   - `panel_twfe`: Two-way fixed effects (Frisch–Waugh–Lovell alternating projections) with entity/year-clustered SEs and SVD rank/conditioning checks.
+   - `event_study`: Dynamic leads/lags TWFE gated by a joint pre-trend Wald/F-test (`p >= 0.10`).
+   - `did_staggered`: Callaway–Sant'Anna cohort-time `ATT(g, t)` with pre-treatment parallel-trends gate.
+   - `synth_control`: Simplex-constrained SLSQP synthetic control + demeaned synth-DiD with pre-fit RMSPE ratio gate and in-space placebo permutation p-value.
+   - `local_proj`: Jordà Local Projections at horizon `h` with clustered or Newey–West HAC SEs.
+   - `iv_2sls`: Two-stage least squares with FE and cluster-robust first-stage `F >= 10` weak-instrument gate (lagged-regressor IVs mechanically capped at `associational`).
+   - `bilateral`: Comparative trajectory / natural-experiment estimator with HAC SEs.
+   - `period_growth`: Between-unit cross-country period-mean regression with HC3 SEs (1 obs per country).
+   - `time_series_break`: Single-entity structural break (level/slope shift) with Newey–West HAC SEs.
+   - Every estimator is mathematically verified against synthetic data-generating processes (`tests/test_engine.py`).
+
+4. **Mechanical Diagnostic-Gated Grader (`ieset/grader.py`)**
+   - Separates method invalidity (`INVALID_DESIGN`) from substantive refutation (`REFUTED`) and statistical/practical null (`NULL`).
+   - Enforces mechanical evidence-tier ceilings per estimator (`causal_identified`, `quasi_experimental`, `associational`, `descriptive`, `rejected`).
+
+5. **Five Hard Scoreboard Invariants (`ieset/policy_map.py`, `ieset/report.py`)**
+   - **Economics-only outcome gate:** Physical emissions / climate-accounting metrics are excluded from economic school rankings.
+   - **Contested-prediction gate:** Only mechanisms where ≥1 school predicts `SUPPORTED` and ≥1 school predicts `REFUTED` enter the scoreboard.
+   - **Denominator-free fiscal series:** `X/GDP` ratio treatments are blocked from GDP-outcome regressions on the scoreboard to eliminate cyclical denominator bias.
+   - **1 question = 1 family deduplication:** Robustness variants of the same mechanism collapse to one family vote per school.
+   - **Wilson 95% CI lower-bound ranking & breadth floor:** Schools are ranked conservatively by Wilson 95% CI lower bound across 6 economic pillars.
+
+6. **Content-Addressed Runner & Bit-Exact Reproducer (`ieset/runner.py`)**
+   - `run_id = sha256(spec_sha256 + snapshot_id + engine_version)[:24]`.
+   - Parallel batch execution backed by DuckDB run ledger.
+   - `python -m ieset reproduce` re-runs the entire corpus uncached and verifies exact numerical equality (`atol=1e-10`) against recorded verdicts and series hashes.
+
+See **[METHODOLOGY.md](METHODOLOGY.md)** for full mathematical and architectural specifications.
 
 ---
 
-## Honest limit: economic vs social-policy data asymmetry
+## Repository Layout
 
-The on-disk data publishers (WDI, FRED, IMF, OECD-macro, PWT, BIS, ECB, BoE, FAO partial, WHO-GHO partial) cover **economic** outcomes well — growth, inflation, productivity, fiscal multipliers. They are thin on **social-policy** outcomes — food security at sub-annual resolution, mental health, subjective wellbeing, time poverty, housing affordability, amenable mortality, healthcare quality.
-
-This asymmetry biased early social-outcome specs toward `SUPPORTED-on-favourable-subset` gaming. The canonical-basket gate (invariant 6 above) catches it: a spec that omits a literature-canonical dimension lands `supported_subset` (amber, not green) until the missing evidence lands.
-
-Concrete: claims like *"Costa Rica achieves high wellbeing at low throughput"* that look SUPPORTED on life expectancy + CO2 alone come back **refuted** when the canonical safety leg (homicide rate) is added — Costa Rica's homicide rate is 2.19× the US in 2010-2020. That's the gate working.
-
-The framework is structurally honest about what it can and can't dispositively test. Closing the social-policy fetcher backlog is what makes social claims dispositively gradeable rather than `supported_subset` perpetually.
-
----
-
-## Repository layout
-
+```text
+ieset/                      Python v3 econometric engine, DuckDB lake, grader, runner, exporter, CLI
+  estimators/               Nine verified estimators (panel_twfe, event_study, did_staggered, synth_control, ...)
+specs/                      16 strictly typed v3 YAML hypothesis suites (4,004 specifications)
+data/
+  schools.yaml              Canonical metadata, proponents, key texts, and steelmans for all 16 schools
+  snapshots/                Immutable SHA256-hashed data-lake snapshot manifests
+runs/
+  corpus_report.md          Human-readable corpus evaluation report & school scoreboard
+  corpus_report.json        Machine-readable corpus report
+  reproduction_receipt.json Signed-off uncached 4,004/4,004 numerical verification receipt
+scripts/
+  verify_release_artifacts.py  CI gate checking schema validity, receipt match, and JSON API alignment
+  check_public_opsec.py     CI gate blocking local paths, secrets, and non-institutional git metadata
+tests/
+  test_engine.py            Synthetic-DGP mathematical verification & end-to-end reproducibility suite
+web/                        Next.js 15 static-export public platform (https://framework.ieset.org)
+  public/api/v3/            Deterministic JSON API exported directly from DuckDB runs
+  root-redirect-worker.mjs  Cloudflare Worker redirecting ieset.org -> framework.ieset.org
+wrangler.toml               Cloudflare Workers Static Assets config (./web/out)
+wrangler.redirect.toml      Cloudflare root-domain redirect config
 ```
-data/          publisher fetchers, normalisation, vintaged parquet contracts
-  fetchers/    one fetcher per publisher (FRED, WDI, IMF, OECD, PWT, BIS, BoE, ECB, FAO, WHO, etc.)
-  manifests/   per-fetch-run manifest with sha256 + retrieval timestamp
-  vintages/    @utc-stamped parquet (gitignored — populated by fetcher runs)
 
-engine/        econometric templates, run registry, replication scripts
-  runs/        one folder per hypothesis run; replication.py + 5 artifacts each
-
-hypotheses/    registered hypotheses + registration status (YAML schemas)
-  topic/       organised by economic topic (growth, fiscal, monetary, distribution, etc.)
-  steelman/    steelman docs (strongest counter-argument per hypothesis)
-
-policies/      individual policies (interventions) coded by axes
-movements/     political movements with timeframe + policy_ids + axis trajectory
-positions/     16 ranked schools plus one separately reported benchmark control
-
-axes.yaml      the policy-content taxonomy (fiscal, regulatory, monetary, openness, distribution)
-
-web/           public Next.js platform + API
-review/        open-correction pilot + submitted challenges
-schemas/       JSON schemas for every YAML kind
-
-scripts/       CI and maintenance (validate_specs, derive_coverage, etc.)
-tests/         pytest suite
-
-HYPOTHESIS_FRAMEWORK_AUDIT.md   lineage of methodological refinements
-```
+> **Note on `data/lake.duckdb`:** The local binary DuckDB database (~380 MB) exceeds GitHub's 100 MB file limit and is gitignored. All schema validation, synthetic-DGP unit tests, release verification, OPSEC checks, and Next.js web builds run directly from this repository without it. To rebuild the local lake from archived legacy publisher vintages, pass `--legacy-root /path/to/ieset-legacy` to `python -m ieset ingest`.
 
 ---
 
 ## Quickstart
 
-### Run the public site locally
-
 ```bash
-cd web
-npm install
-npm run dev
-# → http://localhost:3000
+# Install IESET v3 package and dependencies (Python >= 3.11)
+pip install -e .
+
+# Run synthetic-DGP mathematical verification & reproducibility tests
+python -m unittest discover -s tests -v
+
+# Strictly validate all 4,004 v3 YAML hypothesis specifications
+python -m ieset validate
+
+# Verify release artifact consistency and OPSEC hygiene
+python scripts/verify_release_artifacts.py
+python scripts/check_public_opsec.py
 ```
 
-### Validate the spec library
+### Full Local Corpus Execution (requires populated `data/lake.duckdb`)
 
 ```bash
-.venv/bin/python scripts/validate_specs.py
-# → validates schemas and cross-references
+# 1. Ingest & normalise archived publisher vintages into DuckDB lake + freeze snapshot
+python -m ieset ingest --legacy-root /path/to/ieset-legacy
+python -m ieset derive
+
+# 2. Execute full 4,004-hypothesis corpus in parallel
+python -m ieset run --workers 4
+
+# 3. Reproduce entire corpus uncached and emit verification receipt (atol=1e-10)
+python -m ieset reproduce --workers 4
+
+# 4. Regenerate Markdown + JSON corpus report and static site JSON exports
+python -m ieset report
+python -m ieset export-site --out web/public/api/v3
 ```
-
-### Run a hypothesis
-
-```bash
-# 1. Land the data
-FRED_API_KEY=... .venv/bin/python scripts/fetch.py fred CPIAUCSL
-
-# 2. Run the replication
-.venv/bin/python engine/runs/volcker_disinflation_output_recovery/replication.py
-# → SUPPORTED — CPI YoY fell from 14.4% peak to 3.2% in 1983Q4 (drop 11.2pp)...
-
-# 3. Verify pre-registration timestamp
-.venv/bin/python scripts/check_preregistration.py --check-index
-```
-
-### Add a new hypothesis
-
-```bash
-# 1. Write the spec (commit BEFORE running)
-git add hypotheses/<topic>/<id>.yaml hypotheses/steelman/<id>.md
-git commit -m "pre-register: <id>"
-
-# 2. Validate
-.venv/bin/python scripts/validate_specs.py
-
-# 3. Author engine/runs/<id>/replication.py mirroring
-#    engine/runs/post_2008_oecd_growth_emissions_path/replication.py
-
-# 4. Run + commit artifacts
-.venv/bin/python engine/runs/<id>/replication.py
-git add engine/runs/<id>/
-git commit -m "run: <id> — <verdict>"
-```
-
-The pre-registration invariant is enforced: the spec commit must be a strict
-ancestor of the first run commit.
 
 ---
 
-## Status
+## Public Web Platform (`web/` + `wrangler.toml`)
 
-This is **v1.2** of the public platform. The public repository is restricted to
-the research substrate and its verification tooling. Publication,
-institutional-authorship, release, and history-rewrite rules are documented in
-`PUBLICATION_POLICY.md`.
+The public Next.js 15 static-export site (`https://framework.ieset.org`) reads exclusively from the deterministic JSON exports under `web/public/api/v3/` (zero hardcoded figures):
 
-Open work:
-- Executing the generated
-  [next-200 strict-scoreboard upgrade queue](engine/audits/next_200_scoreboard_data_gap_roadmap_2026-07-19.md),
-  regenerated after each 50-candidate wave
-- Closing documented source-family and social-policy data gaps
-- Expanding the engine's estimator templates beyond the current panel-FE / event-study / synth-DiD / local-projections set
-- Building out and independently exercising the external-review pilot
+- `/` — Executive overview, live corpus KPIs, Wilson 95% CI scoreboard preview, estimator & topic breakdown.
+- `/scoreboard/` — Interactive 16-school scoreboard (`All Contested` vs `Causal/QE Only`, sortable, 6-pillar heatmap).
+- `/schools/[id]/` — Pre-rendered per-school audit pages (steelman, proponents, key texts, and every Win/Loss/Null/Invalid family with click-to-inspect replication modal).
+- `/quiz/` — Interactive Beliefs Stress-Test mapped directly to verified causal/econometric verdicts.
+- `/hypotheses/` — Instant multi-facet search & filter explorer over all 4,004 hypotheses with slide-over Replication Inspector.
+- `/policy-matrix/` — Single-source-of-truth 22-mechanism × 16-school doctrine matrix wired to live empirical verdicts.
+- `/data/` — Canonical DuckDB lake publisher summary, searchable 2,307-series registry, and verified `4,004/4,004` reproduction receipt.
+- `/methodology/` — Architectural invariants, estimators, and CLI reproduction guide.
 
----
+### Build & Deploy (Cloudflare Workers Static Assets)
 
-## Licence
-
-- **Code** (everything under `data/fetchers/`, `engine/`, `scripts/`, `web/`, `tests/`): Apache-2.0 — see [LICENSE](LICENSE).
-- **Spec library + run artifacts** (everything under `hypotheses/`, `policies/`, `movements/`, `positions/`, `axes.yaml`, `engine/runs/*/diagnostics.json`, `engine/runs/*/result_card.md`): CC-BY-4.0 — see [LICENSE-DATA](LICENSE-DATA). Cite as the schema's `permalink` field.
-
-The split is deliberate. Code wants maximum reuse (Apache-2.0). The spec library is a research artifact whose audit and correction history matters; CC-BY ensures attribution survives forks.
-
----
-
-## Cite
-
-```bibtex
-@misc{ieset_framework,
-  title = {IESET — An empirical economic-policy research framework},
-  author = {{IESET}},
-  year = {2026},
-  url = {https://github.com/iesetorg/ieset-framework},
-  note = {Verdict-tier audit trail and indicator-integrity gate.}
-}
+```bash
+cd web && npm install && npm run build
+cd .. && npx wrangler deploy
 ```
 
-A machine-readable `CITATION.cff` is in the repo root.
-
 ---
 
-## Maintainer and automation disclosure
+## Governance, Documentation & Licensing
 
-Per `DISCLOSURE.md`, IESET is independently maintained and uses automated and
-model-assisted tooling. Automation is not an independent reviewer. Relevant
-conflicts are disclosed at hypothesis level without publishing personal
-identity, addresses, counterparties, or holdings. The correction channel exists
-so external readers can challenge verdicts; until such a review is logged, a
-result remains unrefereed.
+- **[METHODOLOGY.md](METHODOLOGY.md)** — Complete econometric engine, diagnostic gate, and scoreboard specification.
+- **[MIGRATION.md](MIGRATION.md)** — Why v1 & v2 were retired, what changed in v3.0.0, and how to access `archive/v1-v2`.
+- **[CHANGELOG.md](CHANGELOG.md)** — Release history from `v1.0.0` through `v3.0.0`.
+- **[DISCLOSURE.md](DISCLOSURE.md)** — Institutional transparency commitments and material update log.
+- **[PROVENANCE_HISTORY.md](PROVENANCE_HISTORY.md)** — Repository history, privacy migration, and content-addressed provenance.
+- **[PUBLICATION_POLICY.md](PUBLICATION_POLICY.md)** — Institutional authorship, required CI gates, and change-control rules.
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — How to challenge specifications, estimators, doctrine mappings, or data series.
+- **[SECURITY.md](SECURITY.md)** — Responsible reporting for accidental exposure of credentials or private material (`info@ieset.org`).
+
+### Dual Licensing & Citation
+
+- **Code** (`ieset/`, `scripts/`, `tests/`, `web/`, build configs): **Apache-2.0** — see [LICENSE](LICENSE).
+- **Spec library, research artifacts & documentation** (`specs/`, `data/schools.yaml`, `data/snapshots/`, `runs/`, `web/public/api/v3/`, `*.md`): **CC-BY-4.0** — see [LICENSE-DATA](LICENSE-DATA).
+- Machine-readable citation metadata: [CITATION.cff](CITATION.cff).

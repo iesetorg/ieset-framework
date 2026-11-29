@@ -1,416 +1,286 @@
-import { readFile, readdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import Link from "next/link";
-import yaml from "js-yaml";
+import { getScoreboard, getSummary } from "@/lib/data";
+import { ESTIMATOR_LABELS, fmtInt, fmtPct, TOPIC_LABELS } from "@/lib/format";
+import { WilsonCIBar } from "@/components/Badges";
 
-import {
-  REPO_ROOT,
-  loadAllHypotheses,
-  loadAllAxes,
-  loadAllConditions,
-  loadAllPositions,
-  loadRunArtifacts,
-  isHypothesisPubliclyVisible,
-} from "@/lib/content";
-import { loadDrift } from "@/lib/drift";
-import { loadAllPolicies } from "@/lib/policies";
-import { verdictTone } from "@/lib/verdict";
-import { Badge } from "@/components/badges/Badge";
-import { VerdictLegend } from "@/components/badges/VerdictLegend";
-import { AxesExplainer } from "@/components/explainers/AxesExplainer";
-import { TestingExplainer } from "@/components/explainers/TestingExplainer";
+export default function HomePage() {
+  const summary = getSummary();
+  const scoreboard = getScoreboard();
+  const cb = summary.coverage_balance;
 
-export const metadata = {
-  alternates: { canonical: "https://framework.ieset.org/" },
-  openGraph: {
-    title: "IESET — empirically-grounded economic policy framework",
-    description:
-      "Pre-registered economic claims scored against pinned public data, with explicit evidence tiers and estimator-floor exclusions.",
-    url: "https://framework.ieset.org/",
-  },
-};
-
-interface HomeMovement {
-  movement_id: string;
-  countries?: string[];
-}
-
-let _homeMovementsCache: Promise<HomeMovement[]> | null = null;
-async function loadHomeMovements(): Promise<HomeMovement[]> {
-  if (_homeMovementsCache) return _homeMovementsCache;
-  _homeMovementsCache = (async () => {
-    const dir = join(REPO_ROOT, "movements");
-    if (!existsSync(dir)) return [];
-    const entries = await readdir(dir);
-    const out: HomeMovement[] = [];
-    for (const entry of entries) {
-      if (!entry.endsWith(".yaml")) continue;
-      try {
-        const raw = await readFile(join(dir, entry), "utf8");
-        const doc = yaml.load(raw) as HomeMovement | null;
-        if (doc?.movement_id) out.push(doc);
-      } catch {
-        // Keep the homepage available; validate_specs.py reports malformed rows.
-      }
-    }
-    return out;
-  })();
-  return _homeMovementsCache;
-}
-
-const COUNT_FORMATTER = new Intl.NumberFormat("en-US");
-
-function formatCount(n: number): string {
-  return COUNT_FORMATTER.format(n);
-}
-
-export default async function HomePage() {
-  const [all, policies, movements, positions, axes, conditions, drift] =
-    await Promise.all([
-      loadAllHypotheses(),
-      loadAllPolicies(),
-      loadHomeMovements(),
-      loadAllPositions(),
-      loadAllAxes(),
-      loadAllConditions(),
-      loadDrift(),
-    ]);
-  const runs = await Promise.all(
-    all.map(async (h) => ({ h, run: await loadRunArtifacts(h.hypothesis_id) }))
+  const estimatorEntries = Object.entries(summary.by_estimator).sort(
+    (a, b) =>
+      Object.values(b[1]).reduce((s, v) => s + v, 0) -
+      Object.values(a[1]).reduce((s, v) => s + v, 0)
   );
-
-  // Featured = hypotheses that pass the publicly-visible gate (real
-  // replication, real verdict, sharpened falsification rule). The other
-  // runs stay in the repo as drafts but don't surface here — see
-  // isHypothesisPubliclyVisible() for the full criteria.
-  const withResults = runs.filter((r) => isHypothesisPubliclyVisible(r.h, r.run));
-  const pendingRegistrations = runs.filter(
-    ({ h, run }) =>
-      !run.exists && h._registration_status === "registered_no_run"
+  const topicEntries = Object.entries(summary.by_topic).sort(
+    (a, b) =>
+      Object.values(b[1]).reduce((s, v) => s + v, 0) -
+      Object.values(a[1]).reduce((s, v) => s + v, 0)
   );
-  const policyCountries = new Set(policies.flatMap((p) => p.countries ?? []));
-  const movementCountries = new Set(movements.flatMap((m) => m.countries ?? []));
-  const countryTrajectoryCount =
-    drift ? Object.keys(drift.countries).length : movementCountries.size;
-  const stats = [
-    {
-      label: "Hypotheses",
-      value: all.length,
-      note: "registered specs",
-      href: "/h",
-    },
-    {
-      label: "Scored results",
-      value: withResults.length,
-      note: "public verdicts",
-      href: "/scoreboard",
-    },
-    {
-      label: "Policies",
-      value: policies.length,
-      note: `${formatCount(policyCountries.size)} countries`,
-      href: "/p",
-    },
-    {
-      label: "Movements",
-      value: movements.length,
-      note: "governments coded",
-      href: "/m",
-    },
-    {
-      label: "Countries",
-      value: countryTrajectoryCount,
-      note: "drift trajectories",
-      href: "/atlas",
-    },
-    {
-      label: "Positions",
-      value: positions.length,
-      note: "schools of thought",
-      href: "/pos",
-    },
-    {
-      label: "Axes",
-      value: axes.length,
-      note: "policy levers",
-      href: "/a",
-    },
-    {
-      label: "Conditions",
-      value: conditions.length,
-      note: "scope rules",
-      href: "/c",
-    },
-  ];
-
-  // The same small, balanced reference set published in the evidence ledger.
-  // Every row must survive the generated public and estimator-floor gates.
-  const FEATURED_IDS: readonly string[] = [
-    "debt_overhang_private_investment_30yr",
-    "fiscal_consolidation_credibility_growth",
-    "poland_market_transition_30yr_growth",
-    "sweden_1990s_market_reform_recovery",
-    "trade_lib_nafta_1994_mexico_manufacturing_employment",
-    "welfare_transfer_argentina_auh_2009_child_poverty_effect",
-  ];
-  const byId = new Map(withResults.map((r) => [r.h.hypothesis_id, r] as const));
-  const curatedFeatured = FEATURED_IDS
-    .map((id) => byId.get(id))
-    .filter((r): r is (typeof withResults)[number] => r !== undefined);
-  const featured =
-    curatedFeatured.length > 0 ? curatedFeatured : withResults.slice(0, 6);
 
   return (
-    <div className="mx-auto max-w-content px-8">
+    <div className="space-y-12">
       {/* Hero */}
-      <section className="border-b border-rule py-14">
-        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-accent">
-          <span className="inline-block h-[6px] w-[6px] rounded-full bg-accent" />
-          explicit registration status
+      <section className="border-b border-rule pb-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="sc">Empirical Economic Policy Framework</span>
+          <span className="text-faint">·</span>
+          <span className="mono text-[11.5px] text-muted">
+            snapshot {summary.snapshot_id}
+          </span>
+          {summary.reproduction.exact_match && (
+            <span className="mono rounded border border-green/30 bg-green-soft px-2 py-0.5 text-[11px] font-semibold text-green">
+              ✓ {fmtInt(summary.reproduction.matched)}/{fmtInt(summary.reproduction.checked)} EXACTLY REPRODUCED
+            </span>
+          )}
         </div>
-        <h1 className="m-0 mb-4 max-w-[940px] text-[42px] font-semibold leading-[1.1] tracking-[-0.02em] md:text-[52px]">
-          Economic politics should be settled by testable claims.
+
+        <h1 className="mt-3 max-w-3xl text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]">
+          Contested economic doctrines tested against {fmtInt(summary.lake.total_obs)} historical
+          observations.
         </h1>
-        <p className="mb-6 max-w-[720px] text-[18px] leading-[1.55] text-muted">
-          IESET is a public evidence map for economic policy. Instead of
-          asking which tribe sounds most confident, it asks every school to
-          make claims that can lose: what should happen, where, over what
-          period, and what data would change our mind. New prospective tests
-          lock the rule before the first run; every record shows whether that
-          ordering is verified or merely legacy.
+
+        <p className="mt-3 max-w-3xl text-[15.5px] leading-relaxed text-muted">
+          IESET v{summary.engine_version} replaces narrative reviews and subjective scoring with
+          content-addressed econometric specifications, mechanical validity gates, and strict
+          economics-only contested prediction rules. Every number on this platform is exported
+          directly from pinned DuckDB runs verified to <span className="mono">atol={summary.reproduction.atol}</span>.
         </p>
-        <p className="mb-6 max-w-[720px] text-[15px] leading-[1.6] text-muted">
-          Start with a claim, a school of thought, a policy, or a country. The
-          library links each one through shared policy levers so a slogan can
-          be traced down to its test, data vintage, code, steelman, and
-          scoreboard impact.
-        </p>
-        <p className="mb-6 max-w-[720px] text-[15px] leading-[1.6] text-muted">
-          The scoreboard exposes raw forecast scores alongside stricter
-          evidence-quality and attribution gates. When every school remains
-          inside the strict no-call band, the honest conclusion is that the
-          current corpus has not separated them at high integrity.
-        </p>
-        <div className="flex flex-wrap gap-3">
+
+        <div className="mt-5 flex flex-wrap gap-2.5">
           <Link
-            href="/h"
-            className="inline-block rounded border border-accent bg-accent px-5 py-2.5 text-sm font-medium text-white hover:bg-[#183e61] hover:no-underline"
+            href="/scoreboard/"
+            className="rounded border border-accent bg-accent px-4 py-2 text-[13.5px] font-medium text-white no-underline hover:bg-[#183e61] hover:no-underline"
           >
-            Search hypotheses →
+            Explore 16-School Scoreboard →
           </Link>
           <Link
-            href="/scoreboard"
-            className="inline-block rounded border border-rule-strong bg-white px-5 py-2.5 text-sm font-medium text-ink hover:bg-panel hover:no-underline"
+            href="/quiz/"
+            className="rounded border border-ink bg-ink px-4 py-2 text-[13.5px] font-semibold text-white no-underline hover:bg-[#333] hover:no-underline"
           >
-            Open the scoreboard
+            Take the Beliefs Stress-Test →
           </Link>
           <Link
-            href="/how-it-works"
-            className="inline-block rounded border border-rule-strong bg-white px-5 py-2.5 text-sm font-medium text-ink hover:bg-panel hover:no-underline"
+            href="/hypotheses/"
+            className="rounded border border-rule-strong bg-bg px-4 py-2 text-[13.5px] font-medium text-ink no-underline hover:bg-panel hover:no-underline"
           >
-            How it works
+            Browse All {fmtInt(summary.total_runs)} Hypotheses
           </Link>
           <Link
-            href="/evidence"
-            className="inline-block rounded border border-rule-strong bg-white px-5 py-2.5 text-sm font-medium text-ink hover:bg-panel hover:no-underline"
+            href="/policy-matrix/"
+            className="rounded border border-rule-strong bg-bg px-4 py-2 text-[13.5px] font-medium text-ink no-underline hover:bg-panel hover:no-underline"
           >
-            Evidence quality
+            Audit Policy-to-School Matrix
           </Link>
-          <Link
-            href="/production"
-            className="inline-block rounded border border-rule-strong bg-white px-5 py-2.5 text-sm font-medium text-ink hover:bg-panel hover:no-underline"
-          >
-            How it is produced
-          </Link>
-        </div>
-        <div className="mt-8 grid grid-cols-2 overflow-hidden rounded border border-rule bg-rule md:grid-cols-4">
-          {stats.map((stat) => (
-            <Link
-              key={stat.label}
-              href={stat.href}
-              className="group bg-white p-4 hover:bg-panel hover:no-underline"
-            >
-              <div className="font-mono text-[24px] font-semibold leading-none tracking-normal text-ink group-hover:text-accent">
-                {formatCount(stat.value)}
-              </div>
-              <div className="mt-2 text-[11px] font-semibold uppercase text-muted">
-                {stat.label}
-              </div>
-              <div className="mt-1 text-[12px] leading-snug text-faint">
-                {stat.note}
-              </div>
-            </Link>
-          ))}
         </div>
       </section>
 
-      {/* Testing explainer — answers the immediate question raised by the
-          hero ("how do you actually score these?") before introducing
-          the axes vocabulary. */}
-      <section className="border-b border-rule py-10">
-        <TestingExplainer />
+      {/* Live Corpus KPIs */}
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="rounded border border-rule bg-panel p-4">
+          <div className="sc">Executed Hypotheses</div>
+          <div className="mono tabular-nums mt-1 text-[26px] font-bold text-ink">
+            {fmtInt(summary.total_runs)}
+          </div>
+          <div className="mt-1 text-[12px] text-muted">
+            {summary.pass_rate}% cleared diagnostic gates ({fmtInt(summary.valid_graded_runs)} valid)
+          </div>
+        </div>
+
+        <div className="rounded border border-rule bg-panel p-4">
+          <div className="sc">Exact Reproduction</div>
+          <div className="mono tabular-nums mt-1 text-[26px] font-bold text-green">
+            {summary.reproduction.checked > 0
+              ? `${((100 * summary.reproduction.matched) / summary.reproduction.checked).toFixed(0)}%`
+              : "—"}
+          </div>
+          <div className="mt-1 text-[12px] text-muted">
+            {fmtInt(summary.reproduction.matched)}/{fmtInt(summary.reproduction.checked)} match uncached
+            {summary.reproduction.elapsed_seconds ? ` (${summary.reproduction.elapsed_seconds.toFixed(1)}s)` : ""}
+          </div>
+        </div>
+
+        <div className="rounded border border-rule bg-panel p-4">
+          <div className="sc">Two-Spec Cross-Check</div>
+          <div className="mono tabular-nums mt-1 text-[26px] font-bold text-ink">
+            {cb.two_spec_agreement_pct !== null ? `${cb.two_spec_agreement_pct}%` : "—"}
+          </div>
+          <div className="mt-1 text-[12px] text-muted">
+            {cb.two_spec_sign_agreement} sign-consistent vs {cb.two_spec_sign_conflict} conflicting across{" "}
+            {cb.multi_estimator_families} multi-estimator families
+          </div>
+        </div>
+
+        <div className="rounded border border-rule bg-panel p-4">
+          <div className="sc">Canonical Data Lake</div>
+          <div className="mono tabular-nums mt-1 text-[26px] font-bold text-ink">
+            {fmtInt(summary.lake.n_series)}
+          </div>
+          <div className="mt-1 text-[12px] text-muted">
+            series · {summary.lake.n_publishers} publishers · {summary.lake.earliest_year}–
+            {summary.lake.latest_year}
+          </div>
+        </div>
       </section>
 
-      {/* Axes explainer — the framework's spine */}
-      <section className="border-b border-rule py-10">
-        <AxesExplainer variant="compact" />
-      </section>
-
-      {/* Results so far — curated cards only; exact counts live on /h and /scoreboard. */}
-      {withResults.length > 0 && (
-        <section className="border-b border-rule py-12">
-          <div className="mb-5 flex items-baseline justify-between">
-            <h2 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted">
-              Recent results
+      {/* Primary Scoreboard Overview */}
+      <section>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <div className="sc">Primary Economic School Scoreboard</div>
+            <h2 className="mt-1 text-[20px] font-semibold text-ink">
+              All {cb.total_schools} Schools Ranked by Wilson 95% CI Lower Bound
             </h2>
-            <Link href="/h" className="text-sm text-muted hover:text-ink">
-              Open the hypothesis library →
-            </Link>
           </div>
-          <div className="mb-4">
-            <VerdictLegend />
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {featured.map(({ h, run }) => {
-              const tone = verdictTone(run.verdict);
-              const first = h.claim.split(/(?<=[.!?])\s+/)[0];
-              const toneBar = tone === "green" ? "bg-green"
-                : tone === "amber" ? "bg-amber"
-                : tone === "red" ? "bg-red"
-                : "bg-faint";
-              return (
-                <Link
-                  key={h.hypothesis_id}
-                  href={`/h/${h.hypothesis_id}`}
-                  className="group block overflow-hidden rounded border border-rule bg-white hover:border-rule-strong hover:no-underline"
-                >
-                  <div className={`${toneBar}`} style={{ height: 3 }} />
-                  <div className="p-5">
-                    <div className="mb-3 flex flex-wrap items-center gap-2">
-                      {tone === "green" && <Badge variant="green" dot>supported</Badge>}
-                      {tone === "amber" && <Badge variant="amber" dot>partial</Badge>}
-                      {tone === "red" && <Badge variant="red" dot>refuted / weakened</Badge>}
-                      <Badge variant="muted">{h.topic.replace(/_/g, " ")}</Badge>
-                    </div>
-                    <h3 className="mb-2 text-[16px] font-semibold leading-snug text-ink group-hover:text-accent">
-                      {first}
-                    </h3>
-                    <p className="m-0 text-[13.5px] leading-[1.5] text-muted">
-                      Open the result card for the exact estimator, threshold,
-                      data vintage, and diagnostic verdict.
-                    </p>
-                    <div className="mt-3 font-mono text-[10.5px] text-faint">
-                      {h.hypothesis_id}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Registered, awaiting a first run — sample cards only; counts live in /h. */}
-      {pendingRegistrations.length > 0 && (
-        <section className="border-b border-rule py-12">
-          <div className="mb-5 flex items-baseline justify-between">
-            <div>
-              <h2 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted">
-                Registered — awaiting first run
-              </h2>
-              <p className="mt-2 text-[14px] text-muted">
-                These specs have a repository registration and no run artifact.
-                Their status becomes verified only after a later run commit.
-              </p>
-            </div>
-            <Link href="/h" className="text-sm text-muted hover:text-ink">
-              Browse registered specs →
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {pendingRegistrations.slice(0, 6).map(({ h }) => (
-              <Link
-                key={h.hypothesis_id}
-                href={`/h/${h.hypothesis_id}`}
-                className="block rounded border border-rule bg-white p-4 hover:border-rule-strong hover:no-underline"
-              >
-                <div className="mb-2 flex items-center gap-2">
-                  <Badge variant="muted">{h.topic.replace(/_/g, " ")}</Badge>
-                </div>
-                <h3 className="m-0 text-[14px] font-medium leading-snug text-ink">
-                  {h.claim.split(/(?<=[.!?])\s+/)[0]}
-                </h3>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Methodology commitments */}
-      <section className="py-12">
-        <h2 className="mb-6 text-xs font-semibold uppercase tracking-wider text-muted">
-          Methodology commitments
-        </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {INVARIANTS.map((inv, i) => (
-            <div key={i} className="rounded border border-rule bg-white p-5">
-              <div className="mb-1.5 font-mono text-[11px] text-accent">
-                {String(i + 1).padStart(2, "0")}
-              </div>
-              <h3 className="mb-1.5 text-[15px] font-semibold leading-snug">
-                {inv.title}
-              </h3>
-              <p className="m-0 text-[13.5px] leading-[1.55] text-muted">
-                {inv.body}
-              </p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-6">
-          <Link href="/methodology" className="text-sm">
-            Read the full methodology →
+          <Link href="/scoreboard/" className="text-[13px] font-medium">
+            Open interactive scoreboard &amp; 6-pillar heatmap →
           </Link>
+        </div>
+
+        <p className="mb-4 max-w-3xl text-[13.5px] text-muted">
+          Economics-only outcome gate (zero physical emissions/climate accounting), genuinely
+          contested predictions only ({fmtInt(cb.scoreboard_eligible_specs)} eligible specs;{" "}
+          {fmtInt(cb.excluded_consensus_specs)} consensus calibration specs withheld), deduplicated
+          strictly to 1 question = 1 family.
+        </p>
+
+        <div className="overflow-x-auto rounded border border-rule">
+          <table className="ieset-table">
+            <thead>
+              <tr>
+                <th className="w-10 text-center">#</th>
+                <th>School of Thought</th>
+                <th className="text-right">Fams</th>
+                <th className="text-right">W</th>
+                <th className="text-right">L</th>
+                <th className="text-right">Net</th>
+                <th className="text-right">Accuracy</th>
+                <th>Wilson 95% CI (dashed = 50%)</th>
+                <th className="text-right">Causal/QE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scoreboard.schools.map((s) => (
+                <tr key={s.school_id}>
+                  <td className="mono text-center text-muted">
+                    {s.ranked ? (
+                      <span className="font-semibold text-ink">{s.rank}</span>
+                    ) : (
+                      <span className="text-[11px] text-faint">UNR</span>
+                    )}
+                  </td>
+                  <td>
+                    <Link
+                      href={`/schools/${s.school_id}/`}
+                      className="font-semibold text-ink hover:text-accent"
+                    >
+                      {s.name}
+                    </Link>
+                  </td>
+                  <td className="mono tabular-nums text-right text-muted">{s.unique_families}</td>
+                  <td className="mono tabular-nums text-right font-semibold text-green">{s.wins}</td>
+                  <td className="mono tabular-nums text-right font-semibold text-red">{s.losses}</td>
+                  <td
+                    className={`mono tabular-nums text-right font-semibold ${
+                      s.net_score > 0 ? "text-green" : s.net_score < 0 ? "text-red" : "text-muted"
+                    }`}
+                  >
+                    {s.net_score > 0 ? `+${s.net_score}` : s.net_score}
+                  </td>
+                  <td className="mono tabular-nums text-right font-semibold text-ink">
+                    {fmtPct(s.directional_accuracy)}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <WilsonCIBar accuracy={s.directional_accuracy} ci={s.accuracy_ci95} width={150} />
+                    <span className="mono ml-2 text-[11px] text-muted">
+                      [{(s.accuracy_ci95[0] * 100).toFixed(0)}%, {(s.accuracy_ci95[1] * 100).toFixed(0)}%]
+                    </span>
+                  </td>
+                  <td className="mono whitespace-nowrap text-right text-[12px] text-muted">
+                    <span className="text-green">{s.high_tier_wins}W</span>-
+                    <span className="text-red">{s.high_tier_losses}L</span>-
+                    <span>{s.high_tier_null_mixed}N</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Estimators & Topics Breakdown */}
+      <section className="grid gap-8 md:grid-cols-2">
+        <div>
+          <div className="sc mb-2">9 Econometric Estimators</div>
+          <div className="overflow-x-auto rounded border border-rule">
+            <table className="ieset-table">
+              <thead>
+                <tr>
+                  <th>Estimator</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Sup</th>
+                  <th className="text-right">Ref</th>
+                  <th className="text-right">Null</th>
+                  <th className="text-right">Invalid</th>
+                </tr>
+              </thead>
+              <tbody>
+                {estimatorEntries.map(([est, vc]) => {
+                  const tot = Object.values(vc).reduce((a, b) => a + b, 0);
+                  return (
+                    <tr key={est}>
+                      <td className="font-medium text-ink">{ESTIMATOR_LABELS[est] || est}</td>
+                      <td className="mono tabular-nums text-right font-semibold">{fmtInt(tot)}</td>
+                      <td className="mono tabular-nums text-right text-green">
+                        {vc.SUPPORTED || 0}
+                      </td>
+                      <td className="mono tabular-nums text-right text-red">{vc.REFUTED || 0}</td>
+                      <td className="mono tabular-nums text-right text-muted">{vc.NULL || 0}</td>
+                      <td className="mono tabular-nums text-right text-amber">
+                        {(vc.INVALID_DESIGN || 0) + (vc.INSUFFICIENT_DATA || 0) + (vc.ERROR || 0)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div className="sc mb-2">Corpus Coverage by Topic</div>
+          <div className="overflow-x-auto rounded border border-rule">
+            <table className="ieset-table">
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Sup</th>
+                  <th className="text-right">Ref</th>
+                  <th className="text-right">Null</th>
+                </tr>
+              </thead>
+              <tbody>
+                {topicEntries.map(([topic, vc]) => {
+                  const tot = Object.values(vc).reduce((a, b) => a + b, 0);
+                  return (
+                    <tr key={topic}>
+                      <td className="font-medium text-ink">{TOPIC_LABELS[topic] || topic}</td>
+                      <td className="mono tabular-nums text-right font-semibold">{fmtInt(tot)}</td>
+                      <td className="mono tabular-nums text-right text-green">
+                        {vc.SUPPORTED || 0}
+                      </td>
+                      <td className="mono tabular-nums text-right text-red">{vc.REFUTED || 0}</td>
+                      <td className="mono tabular-nums text-right text-muted">{vc.NULL || 0}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>
   );
 }
-
-const INVARIANTS = [
-  {
-    title: "Verified ordering is explicit",
-    body:
-      "New prospective tests require a strict spec-before-run commit order. Historical same-commit records stay visible but are labelled unverified.",
-  },
-  {
-    title: "Provenance to publisher",
-    body:
-      "Every cell in every table resolves to a publisher API call with fetch UTC, license, and SHA256. Vintages never overwrite.",
-  },
-  {
-    title: "Policy content, not coalition",
-    body:
-      "Reforms are scored by what they did on each axis, not by party label. Schröder's market-oriented labour reform is coded as market-oriented regardless of SPD.",
-  },
-  {
-    title: "Surplus before sentiment",
-    body:
-      "Redistribution can be a real policy objective, but the scoreboard asks whether a claim creates durable gains or mostly reallocates a fixed pie.",
-  },
-  {
-    title: "Channel-separated measurement",
-    body:
-      "Fiscal and regulatory interventions are measured on independent axes. They correlate politically but are causally distinct.",
-  },
-  {
-    title: "Trajectory over snapshot",
-    body:
-      "Within-country change over time is the default analytical lens. Point-in-time cross-country comparison requires justification.",
-  },
-  {
-    title: "Authored, reproducible, correctable",
-    body:
-      "IESET is authored, but registration status is explicit, runs are reproducible, and claims are open to specific correction.",
-  },
-];

@@ -1,16 +1,16 @@
 ## What changed
 
-<!-- State the research or public-surface change. -->
+<!-- State the engine, specification, doctrine-matrix, data, or public-surface change. -->
 
 ## Evidence and impact
 
-<!-- Link affected hypotheses, runs, data sources, pages, or audit records. -->
+<!-- Link affected hypothesis specs, estimators, school mappings, snapshots, or pages. -->
 
 ## Public-release checklist
 
-- [ ] No personal identity, local path, credential, or private operations material
-- [ ] Registration and evidence-tier artifacts regenerated when affected
-- [ ] Public census regenerated when counts or definitions changed
-- [ ] Contrary, partial, and inconclusive outcomes remain visible
-- [ ] Relevant tests and full web build pass
-- [ ] Disclosure, review, DOI, and release-signing claims are verifiable
+- [ ] No personal identity, local filesystem path, credential, or private operations material (`python scripts/check_public_opsec.py`)
+- [ ] All synthetic-DGP unit tests pass (`python -m unittest discover -s tests -v`)
+- [ ] All typed YAML specifications validate cleanly (`python -m ieset validate`)
+- [ ] If specs or estimators changed, `runs/reproduction_receipt.json`, `runs/corpus_report.{md,json}`, and `web/public/api/v3/` were regenerated and verified (`python scripts/verify_release_artifacts.py`)
+- [ ] Contrary, null, and invalid-design outcomes remain visible with zero manual overrides
+- [ ] Full Next.js static export builds cleanly (`cd web && npm install && npm run build`)

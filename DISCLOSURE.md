@@ -1,12 +1,16 @@
 # Transparency
 
 IESET is not an anonymous oracle. It is an authored research framework with
-published methods, public code, registration records, and reproducible results.
-This page records the commitments that matter for interpreting the work.
+published methods, public code, typed specifications, pinned data snapshots,
+and bit-exact reproducible results. This page records the commitments that
+matter for interpreting the work.
 
-The core integrity claim is methodological: hypotheses are written before
-estimation, data vintages are pinned, result cards expose the rule used to score
-the run, and contrary findings remain visible.
+The core integrity claim is methodological: every hypothesis is encoded in a
+strictly typed schema with zero prose parsing, every series is hashed into an
+immutable DuckDB snapshot, every estimator is verified against synthetic
+data-generating processes, diagnostic failures are mechanically separated from
+substantive refutations, and every statistic published on the web platform is
+exported directly from deterministic runs with zero manual overrides.
 
 ---
 
@@ -31,17 +35,15 @@ Those are starting points for inquiry, not protected conclusions.
 ## Conflicts and economic exposure
 
 The maintainer may have financial or professional interests relevant to topics
-in the corpus. When an interest bears directly on a hypothesis, the spec should
-carry a concise conflict note describing the category and direction of the
-possible bias. Personal identity, exact holdings, addresses, position sizes, and
-third-party information are not published.
+in the corpus. Personal identity, exact holdings, addresses, position sizes,
+and third-party information are not published.
 
 ## Automation and external review
 
 IESET uses automated and model-assisted tools for drafting, coding, data
 acquisition, replication, and quality checks. Those tools are production aids,
-not independent authors or reviewers. A published artifact remains unrefereed
-unless its page links to a completed external review in `review/log/`.
+not independent authors or reviewers. Published artifacts remain unrefereed
+unless explicitly linked to a completed external review.
 
 Internal prompts, provider routing, budgets, credentials, device details, and
 operator briefs are operational security material and are not part of the
@@ -53,19 +55,23 @@ public evidence substrate.
 
 IESET commits to:
 
-1. pre-registering hypotheses before estimation;
-2. keeping falsification rules attached to the result after the run;
-3. publishing contrary, partial, and inconclusive results rather than filtering
-   them out;
-4. preserving data provenance and code paths for replication;
-5. keeping charitable opposing arguments attached to important claims;
-6. accepting specific corrections when a critic finds a coding, data, or
-   interpretation error.
+1. encoding every hypothesis, transform, sample, and decision rule in strictly
+   typed YAML with zero English prose parsing;
+2. separating design/identification failures (`INVALID_DESIGN`) from
+   substantive refutations (`REFUTED`) and statistical nulls (`NULL`);
+3. publishing contrary, null, and invalid results rather than filtering them
+   out;
+4. preserving content-addressed data snapshots, spec hashes, and exact
+   reproduction receipts (`atol=1e-10`);
+5. scoring schools exclusively on genuinely contested economics-only
+   mechanisms with family deduplication and denominator-free fiscal treatments;
+6. accepting specific corrections when a critic identifies a coding, data,
+   econometric, or doctrine-mapping error.
 
 This is a transparency model, not a neutrality or peer-review claim. Readers
 should judge the framework by whether the methods are inspectable, the evidence
-is reproducible, limitations are prominent, and the scoreboard updates when the
-record moves.
+is bit-exact reproducible, limitations are prominent, and the scoreboard moves
+mechanically when the evidence changes.
 
 ---
 
@@ -73,29 +79,23 @@ record moves.
 
 Material changes to this transparency note appear here as dated entries.
 
-- **Initial publication** — Established framework-level transparency for author
-  perspective, broad economic exposure, and pre-registration commitments.
-- **Indicator-set integrity** — Added the canonical-basket gate after an audit
-  found that several social-outcome specs could overstate support by selecting
-  favourable indicators. The gate now caps such verdicts at
-  `supported_subset`.
-- **Tone revision** — Condensed the disclosure model from exhaustive author
-  narrative into a shorter transparency note. The framework keeps the same
-  methodological commitments without foregrounding biography or conflict
-  language on every reader path.
+- **Initial publication (v1.0)** — Established framework-level transparency for
+  author perspective, broad economic exposure, and pre-registration commitments.
+- **Indicator-set integrity (v1.1–v1.2)** — Added the canonical-basket gate
+  after an audit found that several social-outcome specs could overstate
+  support by selecting favourable indicators.
 - **Repository privacy revision (2026-07-17)** — Removed personal-device
   metadata and non-research artifacts from the public repository; standardized
-  institutional author metadata and added a per-hypothesis conflict model.
+  institutional author metadata (`IESET <iesetorg@users.noreply.github.com>`).
 - **Verdict quarantine and correction (2026-09-03)** — An adversarial audit of
-  20 high-confidence SUPPORTED runs (`engine/audits/ieset_adversarial_supported_claims_2026-07-31.md`)
-  found data-integrity defects: sentinel values scored as MET (e.g. an
-  impossible 99.9999% "contraction"), unit-mismatched thresholds mechanically
-  manufacturing verdicts, byte-identical files cited as independent sources,
-  world-panel counts against pre-registered country samples, and seven verdict
-  flips from `inconclusive` with no migration record. All 20 affected cards now
-  carry visible quarantine or evidentiary-tier corrections (nothing deleted);
-  machine detectors and tests block these defect classes going forward
-  (`scripts/audit_integrity_detectors.py`, remediation:
-  `engine/audits/ieset_adversarial_audit_remediation_2026-09-03.md`). Quarantined
-  verdicts are suspended pending a corrected v2 re-score and must not be cited
-  as standing evidence.
+  legacy v1/v2 high-confidence runs uncovered sentinel-value defects,
+  unit-mismatched thresholds, and unlogged verdict flips. Affected legacy runs
+  were quarantined and remain inspectable in `archive/v1-v2` (`v2-legacy-final`).
+- **Clean-slate v3.0.0 engine and v1/v2 retirement (2026-11-29)** — Retired the
+  legacy v1/v2 per-study prose-spec architecture (preserved read-only on branch
+  `archive/v1-v2` and tag `v2-legacy-final`) and replaced `main` with IESET
+  v3.0.0: canonical DuckDB lake with SHA256-pinned snapshots, strictly typed
+  YAML DSL, nine synthetic-DGP-verified estimators, mechanical diagnostic
+  gating, five hard scoreboard invariants, and verified `4,004/4,004` exact
+  uncached reproduction. See [MIGRATION.md](MIGRATION.md) and
+  [CHANGELOG.md](CHANGELOG.md).

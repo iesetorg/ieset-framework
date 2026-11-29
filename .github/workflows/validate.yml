@@ -7,71 +7,36 @@ on:
     branches: [main]
 
 jobs:
-  schema-validation:
-    name: spec library + cross-references + pre-registration
+  engine-and-integrity:
+    name: v3 unit tests + schema + release artifacts + OPSEC
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0    # pre-registration check needs git timestamps
+          fetch-depth: 0    # OPSEC commit-metadata check scans commit history
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.12"
 
-      - name: install python deps
-        run: pip install pyyaml jsonschema
+      - name: install IESET v3 dependencies
+        run: python -m pip install --upgrade pip && pip install -e .
 
-      - name: validate hypothesis, condition, position, and publisher specs
-        run: python scripts/validate_specs.py
+      - name: run synthetic-DGP & reproducibility unit tests
+        run: python -m unittest discover -s tests -v
 
-      - name: check full-history country drift outputs
-        run: python scripts/compute_country_drift.py --check
+      - name: validate all typed v3 YAML specs
+        run: python -m ieset validate
 
-      - name: check pre-registration invariant
-        run: python scripts/check_preregistration.py --check-index
-
-      - name: check evidence tiers and estimator floor
-        run: python scripts/audit_evidence_tiers.py --check
-
-      - name: check public corpus census
-        run: python scripts/report_public_census.py --check
+      - name: verify release artifacts & reproduction receipt alignment
+        run: python scripts/verify_release_artifacts.py
 
       - name: check public OPSEC boundary
         run: python scripts/check_public_opsec.py
 
-      - name: derive coverage map and enforce pre_registered gaps
-        run: python scripts/derive_coverage.py --strict
-
-  pytest:
-    name: public integrity tool tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0    # tests verify stored pre-registration SHAs
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: install python deps
-        run: pip install pytest pyyaml jsonschema
-
-      - name: test public integrity tooling
-        run: >-
-          python -m pytest
-          tests/test_public_integrity_tools.py
-          tests/test_legitimacy_public_surface.py
-          tests/test_evidence_tier_audit.py
-          tests/test_country_drift_axis_timing.py
-          tests/test_country_drift_full_history.py
-          -v
-
   web-build:
-    name: web platform build
+    name: Next.js 15 static platform export
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,14 +45,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
+          node-version: "22"
 
-      - name: install web deps
+      - name: install web dependencies
         working-directory: web
-        run: npm ci
+        run: npm install
 
-      - name: typecheck + build
+      - name: build static export
         working-directory: web
-        run: npm run test:site && npm run build
+        run: npm run build
